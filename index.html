@@ -1,0 +1,460 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Teach Bit</title>
+<meta name="claude:search" content="A short browser game where you train a small robot called Bit to tell cats from dogs. Four levels walk through how AI works: cleaning training data, choosing features, training with gradient descent and a learning rate, and deploying with confidence scores. Looks like graph paper with a notebook feel. Also called a machine learning game or an AI explainer game.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{
+  /* Layout: a graph-paper notebook. Bit (the robot) sits beside one lesson card at a time. */
+  --font-display:'Bricolage Grotesque',system-ui,sans-serif;
+  --font-body:'IBM Plex Sans',system-ui,sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,monospace;
+  --bg:#EDF1F0; --grid:rgba(20,38,58,.07); --panel:#FBFCFB; --soft:#E3E9EA;
+  --ink:#14263A; --muted:#566879; --line:#C8D2D7;
+  --cat:#D98324; --dog:#2A7FA8; --good:#2E8B57; --bad:#C23B3B;
+  --btn:#14263A; --btnink:#FBFCFB; --fur:#B3A18B; --snout:#DCCFBE;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1B26; --grid:rgba(230,238,242,.05); --panel:#16263A; --soft:#1D3047;
+    --ink:#E6EEF2; --muted:#93A7B6; --line:#2C4157;
+    --cat:#F0A24B; --dog:#5BB4DB; --good:#58C48A; --bad:#EE7B7B;
+    --btn:#E6EEF2; --btnink:#0F1B26; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1B26; --grid:rgba(230,238,242,.05); --panel:#16263A; --soft:#1D3047;
+  --ink:#E6EEF2; --muted:#93A7B6; --line:#2C4157;
+  --cat:#F0A24B; --dog:#5BB4DB; --good:#58C48A; --bad:#EE7B7B;
+  --btn:#E6EEF2; --btnink:#0F1B26; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background-color:var(--bg);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;
+  color:var(--ink); font-family:var(--font-body); font-size:16px; line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:20px 48px; min-height:100vh;
+}
+.wrap{max-width:980px;margin:0 auto}
+h1,h2,h3{font-family:var(--font-display);margin:0;text-wrap:balance;line-height:1.1}
+h1{font-size:2rem;font-weight:800;letter-spacing:-.01em}
+h2{font-size:1.6rem;font-weight:800;letter-spacing:-.01em}
+h3{font-size:1.05rem;font-weight:600}
+p{margin:0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;margin-bottom:20px}
+.pips{display:flex;gap:8px;flex-wrap:wrap}
+.pip{font-family:var(--font-mono);font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;padding:5px 10px;border:1.5px solid var(--line);border-radius:6px;color:var(--muted);background:var(--panel)}
+.pip.now{border-color:var(--ink);color:var(--ink)}
+.pip.done{border-color:var(--good);color:var(--good)}
+.stage{display:grid;grid-template-columns:230px minmax(0,1fr);gap:20px;align-items:start}
+.botcol{display:flex;flex-direction:column;gap:12px;align-items:center;position:sticky;top:12px}
+.bot{width:120px;height:auto}
+.bubble{background:var(--panel);border:1.5px solid var(--ink);border-radius:12px;padding:12px 14px;font-size:.95rem;position:relative;width:100%}
+.bubble::before{content:"";position:absolute;top:-8px;left:50%;width:12px;height:12px;background:var(--panel);border-left:1.5px solid var(--ink);border-top:1.5px solid var(--ink);transform:translateX(-50%) rotate(45deg)}
+.card{background:var(--panel);border:1.5px solid var(--ink);border-radius:14px;padding:22px;min-width:0;display:flex;flex-direction:column;gap:16px;box-shadow:5px 5px 0 var(--line)}
+.eyebrow{font-family:var(--font-mono);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.lead{color:var(--muted);max-width:62ch}
+.btn{font:inherit;font-weight:600;background:var(--btn);color:var(--btnink);border:1.5px solid var(--btn);border-radius:8px;padding:11px 18px;cursor:pointer}
+.btn:hover{filter:brightness(1.12)}
+.btn:disabled{opacity:.4;cursor:not-allowed;filter:none}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+:focus-visible{outline:3px solid var(--dog);outline-offset:2px}
+.note{background:var(--soft);border-left:4px solid var(--dog);padding:12px 14px;border-radius:0 8px 8px 0;font-size:.94rem}
+.note b{font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.pic{position:relative;font:inherit;color:inherit;background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:6px 6px 8px;cursor:pointer;text-align:center;display:flex;flex-direction:column;gap:4px;align-items:center}
+.pic svg{width:100%;height:auto;max-width:92px}
+.pic.static{cursor:default}
+.chip{font-family:var(--font-mono);font-size:.74rem;letter-spacing:.05em;padding:2px 8px;border-radius:5px;color:#fff;font-weight:500}
+.chip.cat{background:var(--cat);color:#1d1203}.chip.dog{background:var(--dog);color:#04202c}
+.pic.flag{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--bg))}
+.pic.flag::after{content:"REMOVE";position:absolute;top:4px;left:4px;font-family:var(--font-mono);font-size:.66rem;background:var(--bad);color:#fff;padding:1px 5px;border-radius:4px}
+.pic.blur svg{filter:blur(3px)}
+.pic.right{border-color:var(--good)}.pic.wrong{border-color:var(--bad);border-style:dashed}
+.mark{font-family:var(--font-mono);font-size:.7rem;color:var(--muted)}
+.feats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.feat{font:inherit;color:inherit;text-align:left;background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.feat[aria-pressed="true"]{border-color:var(--ink);background:var(--soft)}
+.feat span{font-size:.86rem;color:var(--muted)}
+.feat b{font-weight:600}
+.meter{display:grid;gap:4px}
+.meter .lab{display:flex;justify-content:space-between;font-size:.9rem}
+.meter .lab em{font-style:normal;font-family:var(--font-mono)}
+.bar{height:14px;background:var(--soft);border-radius:7px;overflow:hidden;border:1.5px solid var(--line)}
+.bar i{display:block;height:100%;background:var(--dog);transition:width .25s}
+.bar.fresh i{background:var(--good)}
+.bar.low i{background:var(--bad)}
+.samples{display:flex;gap:8px;flex-wrap:wrap}
+.samples .pic{width:78px;padding:4px;cursor:default}
+.plots{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:18px;align-items:start}
+canvas{width:100%;height:auto;display:block;border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.stat{background:var(--soft);border-radius:8px;padding:8px 10px}
+.stat small{display:block;font-family:var(--font-mono);font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.stat strong{font-family:var(--font-mono);font-size:1.15rem;font-weight:500}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{font:inherit;font-size:.9rem;background:var(--bg);color:var(--ink);border:1.5px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{border-color:var(--ink);background:var(--soft);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--dog)}
+.guess{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap}
+.pic.human{border-style:dashed;border-color:var(--cat)}
+.tag{font-family:var(--font-mono);font-size:.68rem;color:var(--cat)}
+.sum{display:grid;gap:10px;padding:0;margin:0;list-style:none}
+.sum li{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;background:var(--soft);padding:12px 14px;border-radius:10px}
+.sum li b{font-family:var(--font-display);font-weight:600}
+.big{font-family:var(--font-display);font-weight:800;font-size:2.4rem}
+@media (max-width:760px){
+  .stage{grid-template-columns:1fr}
+  .botcol{position:static;flex-direction:row;align-items:flex-start}
+  .bot{width:76px;flex:none}
+  .bubble{flex:1}
+  .bubble::before{top:14px;left:-8px;transform:rotate(-45deg)}
+  .plots{grid-template-columns:1fr}
+  h1{font-size:1.6rem}
+}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <h1>Teach Bit</h1>
+    <div class="pips" id="pips" aria-label="Progress"></div>
+  </header>
+  <div class="stage">
+    <aside class="botcol">
+      <div id="bot"></div>
+      <div class="bubble" id="say" aria-live="polite"></div>
+    </aside>
+    <main class="card" id="view"></main>
+  </div>
+</div>
+
+<script>
+/*LOGIC_START*/
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(r){let u=0;while(!u)u=r();const v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+const clamp=(x,a=0.04,b=0.96)=>Math.min(b,Math.max(a,x));
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+function makeCreature(r,cls,spurious){
+  const ear=clamp(gauss(r)*.12+(cls?.38:.72));
+  const snout=clamp(gauss(r)*.12+(cls?.68:.28));
+  const tail=r();
+  let bg=r();
+  if(spurious&&r()<.8) bg=clamp(gauss(r)*.06+(cls?.6:.1),0,1);
+  return {cls,ear,snout,tail,bg};
+}
+function makeSet(seed,nPer,spurious){
+  const r=rng(seed),a=[];
+  for(let i=0;i<nPer;i++){a.push(makeCreature(r,0,spurious));a.push(makeCreature(r,1,spurious));}
+  return a;
+}
+function centroidAcc(train,test,keys){
+  if(!keys.length) return .5;
+  const c=[0,1].map(cl=>keys.map(k=>mean(train.filter(x=>x.cls===cl).map(x=>x[k]))));
+  let ok=0;
+  for(const x of test){
+    const d=c.map(m=>keys.reduce((s,k,i)=>s+(x[k]-m[i])**2,0));
+    if((d[1]<d[0]?1:0)===x.cls) ok++;
+  }
+  return ok/test.length;
+}
+const sig=z=>1/(1+Math.exp(-z));
+function predict(m,x){return sig(m.w1*x.ear+m.w2*x.snout+m.b)}
+function lossAcc(m,data){
+  let L=0,ok=0;
+  for(const x of data){
+    const p=predict(m,x),pp=Math.min(1-1e-9,Math.max(1e-9,p));
+    L+=-(x.cls*Math.log(pp)+(1-x.cls)*Math.log(1-pp));
+    if((p>.5?1:0)===x.cls) ok++;
+  }
+  return {loss:L/data.length,acc:ok/data.length};
+}
+function stepModel(m,data,lr){
+  let g1=0,g2=0,gb=0;
+  for(const x of data){const e=predict(m,x)-x.cls;g1+=e*x.ear;g2+=e*x.snout;gb+=e;}
+  const n=data.length;
+  m.w1-=lr*g1/n;m.w2-=lr*g2/n;m.b-=lr*gb/n;
+}
+const TRAIN=makeSet(5,60,true);
+const FRESH=makeSet(9,60,false);
+const TRAIN3=makeSet(11,25,true);
+function makeTest(){
+  const r=rng(77),a=makeSet(77,10,false);
+  [[0,.55,.48],[1,.5,.52],[0,.5,.4],[1,.46,.58]].forEach(([cls,ear,snout])=>a.push({cls,ear,snout,tail:r(),bg:r()}));
+  const o=rng(3);
+  return a.map(x=>[o(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
+}
+const TEST=makeTest();
+const L1=[
+  {label:0,ear:.82,snout:.22},{label:1,ear:.34,snout:.74},
+  {label:1,ear:.8,snout:.2,bad:1},{label:0,ear:.7,snout:.3},
+  {label:1,ear:.42,snout:.66},{label:0,ear:.5,snout:.5,blur:1,bad:1},
+  {label:0,ear:.78,snout:.18},{label:1,ear:.3,snout:.82},
+  {label:0,ear:.3,snout:.78,bad:1},{label:0,ear:.66,snout:.26},
+  {label:1,ear:.72,snout:.3,bad:1},{label:1,ear:.4,snout:.7},
+  {label:0,ear:.74,snout:.34}
+].map(x=>({...x,tail:.5,bg:.55}));
+/*LOGIC_END*/
+
+const $=s=>document.querySelector(s);
+const NAMES=['Data','Clues','Training','Launch'];
+const S={level:0,stars:[0,0,0,0],say:'',mood:'neutral',model:null,l1:null,l2:null,l3:null,l4:null};
+
+function botSVG(mood){
+  const mouth=mood==='happy'?'M38 74 Q50 86 62 74':mood==='worried'?'M38 80 Q50 70 62 80':'M40 77 L60 77';
+  const eye=mood==='worried'?5:6;
+  return `<svg viewBox="0 0 100 110" class="bot" role="img" aria-label="Bit the robot"><line x1="50" y1="6" x2="50" y2="22" stroke="var(--ink)" stroke-width="3"/><circle cx="50" cy="6" r="5" fill="var(--cat)"/><rect x="18" y="22" width="64" height="66" rx="14" fill="var(--panel)" stroke="var(--ink)" stroke-width="3"/><circle cx="38" cy="50" r="${eye}" fill="var(--ink)"/><circle cx="62" cy="50" r="${eye}" fill="var(--ink)"/><path d="${mouth}" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><rect x="30" y="92" width="40" height="12" rx="4" fill="var(--dog)"/></svg>`;
+}
+function creatureSVG(c,showBg){
+  const e=c.ear,s=c.snout;
+  const lx=30-(1-e)*14,ly=40-e*30,rx=100-lx;
+  const sc=62+s*8,ry=5+s*12;
+  const bg=showBg?`<rect width="100" height="100" rx="10" fill="hsl(${Math.round(c.bg*360)} 55% 78%)"/>`:'';
+  const t=c.tail;
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">${bg}
+  <path d="M76 76 Q ${84+t*8} ${76-t*28} 92 ${66-t*26}" fill="none" stroke="var(--fur)" stroke-width="5" stroke-linecap="round"/>
+  <polygon points="29,46 ${lx},${ly} 44,33" fill="var(--fur)" stroke="#2a2118" stroke-width="2" stroke-linejoin="round"/>
+  <polygon points="71,46 ${rx},${ly} 56,33" fill="var(--fur)" stroke="#2a2118" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="50" cy="56" r="26" fill="var(--fur)" stroke="#2a2118" stroke-width="2"/>
+  <ellipse cx="50" cy="${sc}" rx="12" ry="${ry}" fill="var(--snout)" stroke="#2a2118" stroke-width="2"/>
+  <circle cx="50" cy="${sc+ry-3}" r="3.5" fill="#2a2118"/>
+  <circle cx="41" cy="50" r="2.8" fill="#2a2118"/><circle cx="59" cy="50" r="2.8" fill="#2a2118"/></svg>`;
+}
+const lab=c=>c===0?'<span class="chip cat">CAT</span>':'<span class="chip dog">DOG</span>';
+const pct=x=>Math.round(x*100)+'%';
+
+function say(text,mood){S.say=text;S.mood=mood||'neutral';$('#say').textContent=text;$('#bot').innerHTML=botSVG(S.mood);}
+function pips(){
+  $('#pips').innerHTML=NAMES.map((n,i)=>{
+    const cls=i<S.level-1||S.level>4?'done':(i===S.level-1?'now':'');
+    const st=S.stars[i]?' '+'★'.repeat(S.stars[i]):'';
+    return `<span class="pip ${cls}">${i+1} ${n}${st}</span>`;
+  }).join('');
+}
+function view(html){$('#view').innerHTML=html;}
+function go(n){S.level=n;pips();[intro,level1,level2,level3,level4,finale][n]();window.scrollTo({top:0});}
+
+function intro(){
+  say('Hi! I am Bit. I know nothing yet. Can you teach me to tell cats from dogs?','happy');
+  view(`<div class="eyebrow">A game about how AI learns</div>
+  <h2>Raise a robot that learns from examples</h2>
+  <p class="lead">Real AI is not programmed with rules like "cats have pointy ears". It is shown thousands of examples and adjusts itself until it gets them right. You will run that whole loop in four short levels.</p>
+  <ul class="sum"><li><b>1 Data</b><span>Pick good examples to learn from.</span></li><li><b>2 Clues</b><span>Choose what Bit should pay attention to.</span></li><li><b>3 Training</b><span>Tune how fast Bit learns from its mistakes.</span></li><li><b>4 Launch</b><span>Decide when Bit should ask a human for help.</span></li></ul>
+  <div class="row"><button class="btn" id="go">Start teaching</button></div>`);
+  $('#go').onclick=()=>go(1);
+}
+
+/* Level 1 */
+function level1(){
+  S.l1={flag:new Set(),done:false};
+  say('These are my study photos. Some look wrong to me. Tap the bad ones so I do not learn from them.');
+  drawL1();
+}
+function drawL1(){
+  const st=S.l1;
+  const cards=L1.map((x,i)=>{
+    let cls='pic'+(x.blur?' blur':'');
+    if(st.done){cls+=' static';if(x.bad&&st.flag.has(i))cls+=' right';else if(x.bad||st.flag.has(i))cls+=' wrong';}
+    else if(st.flag.has(i))cls+=' flag';
+    let mark='';
+    if(st.done){mark=x.bad?(st.flag.has(i)?'removed ✓':'kept bad ✗'):(st.flag.has(i)?'removed good ✗':'kept ✓');}
+    return `<button class="${cls}" data-i="${i}" ${st.done?'disabled':''} aria-pressed="${st.flag.has(i)}" aria-label="Photo ${i+1}, labelled ${x.label?'dog':'cat'}">${creatureSVG(x,false)}${lab(x.label)}<span class="mark">${mark}</span></button>`;
+  }).join('');
+  let result='';
+  if(st.done){
+    const keptBad=L1.filter((x,i)=>x.bad&&!st.flag.has(i)).length;
+    const remGood=L1.filter((x,i)=>!x.bad&&st.flag.has(i)).length;
+    const m=keptBad+remGood;
+    const stars=m===0?3:m<=2?2:m<=3?1:0;
+    st.stars=stars;
+    result=`<div class="note"><b>${stars?'Bit learned from your data.':'Bit got confused.'}</b> You left ${keptBad} bad example${keptBad===1?'':'s'} in and threw out ${remGood} good one${remGood===1?'':'s'}. ${stars?'':'Dashed red cards show what went wrong.'}</div>
+    <div class="note"><b>In real AI:</b> models learn whatever the data shows them. Wrong labels and blurry pictures teach wrong lessons, which people call "garbage in, garbage out". Large teams spend a lot of time cleaning data.</div>
+    <div class="row">${stars?'<button class="btn" id="next">Next level</button>':'<button class="btn" id="again">Try again</button>'}</div>`;
+  } else {
+    result=`<div class="row"><button class="btn" id="feed">Feed to Bit (${L1.length-st.flag.size} photos)</button><span class="mark">${st.flag.size} marked for removal</span></div>`;
+  }
+  view(`<div class="eyebrow">Level 1 · Data</div><h2>Clean up the study pile</h2>
+  <p class="lead">Each photo has a label. Look at the animal, then check the label. Tap every photo that is mislabelled or too blurry to learn from.</p>
+  <div class="cards">${cards}</div>${result}`);
+  document.querySelectorAll('.pic[data-i]').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.i;st.flag.has(i)?st.flag.delete(i):st.flag.add(i);drawL1();
+  });
+  const f=$('#feed');if(f)f.onclick=()=>{st.done=true;drawL1();
+    say(st.stars?(st.stars===3?'Perfect data! I feel clever already.':'Mostly good data. Thanks!'):'Hmm. Some of those labels do not match the pictures...',st.stars?'happy':'worried');};
+  const n=$('#next');if(n)n.onclick=()=>{S.stars[0]=st.stars;go(2);};
+  const a=$('#again');if(a)a.onclick=level1;
+}
+
+/* Level 2 */
+const FEATS=[
+  {k:'ear',n:'Ear pointiness',d:'How pointy the ears are'},
+  {k:'snout',n:'Snout length',d:'How long the nose is'},
+  {k:'tail',n:'Tail wag',d:'How much the tail curls'},
+  {k:'bg',n:'Background colour',d:'The colour behind the animal'}
+];
+function level2(){
+  S.l2={sel:new Set(),locked:false};
+  say('What should I look at? I will practise on my study photos, then get tested on new ones.');
+  drawL2();
+}
+function drawL2(){
+  const st=S.l2,keys=[...st.sel];
+  const prac=centroidAcc(TRAIN,TRAIN,keys),fresh=centroidAcc(TRAIN,FRESH,keys);
+  const pass=fresh>=.95;
+  const cats=TRAIN.filter(x=>x.cls===0).slice(0,3),dogs=TRAIN.filter(x=>x.cls===1).slice(0,3);
+  const samples=[...cats,...dogs].map(c=>`<div class="pic static">${creatureSVG(c,true)}${lab(c.cls)}</div>`).join('');
+  let msg='Pick the clues Bit should use. Try one at a time and watch the bars.';
+  if(keys.length){
+    if(st.sel.has('bg')&&prac-fresh>.05) msg='Background colour makes practice look great, but it falls apart on new photos. In the study photos, cats happen to sit on warm backgrounds and dogs on cool ones. That is a shortcut, not a real difference.';
+    else if(pass) msg='Bit does well on new photos with these clues.';
+    else if(keys.length) msg='Not good enough on new photos yet. Which clues really tell cats from dogs?';
+  }
+  view(`<div class="eyebrow">Level 2 · Clues</div><h2>Choose what Bit pays attention to</h2>
+  <p class="lead">Bit can only learn from the clues you give it. Some clues are real. Some only look useful in the study photos. Reach <b>95%</b> on new photos.</p>
+  <div class="samples" aria-label="Sample study photos">${samples}</div>
+  <div class="feats">${FEATS.map(f=>`<button class="feat" data-k="${f.k}" aria-pressed="${st.sel.has(f.k)}"><b>${f.n}</b><span>${f.d}</span></button>`).join('')}</div>
+  <div class="meter"><div class="lab"><span>Score on study photos</span><em>${pct(prac)}</em></div><div class="bar"><i style="width:${prac*100}%"></i></div></div>
+  <div class="meter"><div class="lab"><span>Score on new photos</span><em>${pct(fresh)}</em></div><div class="bar fresh ${fresh<.95?'low':''}"><i style="width:${fresh*100}%"></i></div></div>
+  <div class="note">${msg}</div>
+  <div class="note"><b>In real AI:</b> a model will happily use any pattern that predicts the answer in its training data, even a silly one. This is called shortcut learning, and testing on fresh data is how people catch it.</div>
+  <div class="row"><button class="btn" id="lock" ${pass?'':'disabled'}>Lock in these clues</button></div>`);
+  document.querySelectorAll('.feat').forEach(b=>b.onclick=()=>{const k=b.dataset.k;st.sel.has(k)?st.sel.delete(k):st.sel.add(k);
+    const f=centroidAcc(TRAIN,FRESH,[...st.sel]);
+    say(f>=.95?'Yes! That works on photos I have never seen.':(st.sel.has('bg')?'The background is distracting me...':'Hmm, I am still guessing a lot.'),f>=.95?'happy':'worried');
+    drawL2();});
+  $('#lock').onclick=()=>{
+    const good=st.sel.size===2&&st.sel.has('ear')&&st.sel.has('snout');
+    S.stars[1]=good?3:2;say('Got it. I will study ears and snouts.','happy');go(3);
+  };
+}
+
+/* Level 3 */
+function level3(){
+  S.l3={m:{w1:1.5,w2:-1.2,b:0},hist:[],steps:0,lr:3,budget:120,won:false};
+  S.l3.hist.push(lossAcc(S.l3.m,TRAIN3).loss);
+  say('Right now my guesses are backwards. Press train and I will fix my numbers a little each step.','worried');
+  drawL3();
+}
+function cssv(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function plot(){
+  const st=S.l3,cv=$('#scatter');if(!cv)return;
+  const ctx=cv.getContext('2d'),W=cv.width,H=cv.height,pad=26,cat=cssv('--cat'),dog=cssv('--dog'),ink=cssv('--ink');
+  ctx.clearRect(0,0,W,H);
+  const X=v=>pad+v*(W-pad-8),Y=v=>H-pad-v*(H-pad-8),N=40;
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++){
+    const ex=(i+.5)/N,sn=(j+.5)/N,p=predict(st.m,{ear:ex,snout:sn});
+    ctx.globalAlpha=.07+.3*Math.abs(p-.5)*2*.6;ctx.fillStyle=p>.5?dog:cat;
+    ctx.fillRect(X(i/N),Y((j+1)/N),(W-pad-8)/N+.6,(H-pad-8)/N+.6);
+  }
+  ctx.globalAlpha=1;ctx.strokeStyle=ink;ctx.lineWidth=1.5;ctx.strokeRect(X(0),Y(1),W-pad-8,H-pad-8);
+  for(const x of TRAIN3){ctx.beginPath();ctx.arc(X(x.ear),Y(x.snout),6,0,7);ctx.fillStyle=x.cls?dog:cat;ctx.fill();ctx.strokeStyle=cssv('--panel');ctx.lineWidth=2;ctx.stroke();}
+  ctx.fillStyle=ink;ctx.font='500 13px IBM Plex Mono,monospace';
+  ctx.fillText('ear pointiness →',X(0)+4,H-8);
+  ctx.save();ctx.translate(14,Y(0)-4);ctx.rotate(-Math.PI/2);ctx.fillText('snout length →',0,0);ctx.restore();
+  const lc=$('#loss');if(lc){
+    const c=lc.getContext('2d'),w=lc.width,h=lc.height,hs=st.hist,mx=Math.max(1.2,...hs);
+    c.clearRect(0,0,w,h);c.strokeStyle=cssv('--line');c.lineWidth=1;c.beginPath();c.moveTo(0,h-6-(.2/mx)*(h-12));c.lineTo(w,h-6-(.2/mx)*(h-12));c.stroke();
+    c.strokeStyle=ink;c.lineWidth=2;c.beginPath();
+    hs.forEach((v,i)=>{const x=6+(i/Math.max(1,st.budget/10))*(w-12),y=h-6-(v/mx)*(h-12);i?c.lineTo(x,y):c.moveTo(x,y);});c.stroke();
+    c.fillStyle=cssv('--muted');c.font='500 11px IBM Plex Mono,monospace';c.fillText('goal 0.20',w-70,h-10-(.2/mx)*(h-12));
+  }
+}
+function drawL3(){
+  const st=S.l3,r=lossAcc(st.m,TRAIN3),left=st.budget-st.steps;
+  const won=r.acc>=.95&&r.loss<=.2;
+  const lrs=[[.3,'Tiny'],[3,'Medium'],[30,'Huge']];
+  view(`<div class="eyebrow">Level 3 · Training</div><h2>Help Bit learn from its mistakes</h2>
+  <p class="lead">Each step, Bit checks all 50 examples, measures its <b>error</b> (called loss), and nudges its numbers to shrink it. The <b>learning rate</b> sets how big each nudge is. Reach under 0.20 loss and 95% accuracy before the energy runs out.</p>
+  <div class="plots"><div><canvas id="scatter" width="400" height="400" aria-label="Scatter plot of training examples with Bit's current guess shaded"></canvas></div>
+  <div style="display:grid;gap:12px;min-width:0">
+    <div><div class="eyebrow" style="margin-bottom:6px">Learning rate</div><div class="seg">${lrs.map(([v,n])=>`<button data-lr="${v}" aria-pressed="${st.lr===v}">${n} (${v})</button>`).join('')}</div></div>
+    <div class="stats"><div class="stat"><small>Loss</small><strong>${r.loss.toFixed(2)}</strong></div><div class="stat"><small>Accuracy</small><strong>${pct(r.acc)}</strong></div><div class="stat"><small>Steps used</small><strong>${st.steps}</strong></div><div class="stat"><small>Energy left</small><strong>${left}</strong></div></div>
+    <div><div class="eyebrow" style="margin-bottom:6px">Loss over time</div><canvas id="loss" width="400" height="110" aria-label="Loss curve"></canvas></div>
+  </div></div>
+  <div class="row"><button class="btn" id="t10" ${left<=0||won?'disabled':''}>Train 10 steps</button><button class="btn ghost" id="reset">Reset Bit</button>${won?'<button class="btn" id="next">Next level</button>':''}</div>
+  ${won?`<div class="note"><b>In real AI:</b> this loop (guess, measure error, nudge the numbers) is how every neural network learns. Bit has 3 numbers. A large language model has billions, and the nudges are computed the same way. Too small a learning rate wastes time. Too big a rate overshoots.</div>`:''}
+  ${left<=0&&!won?'<div class="note">Bit ran out of energy. Reset and try a different learning rate.</div>':''}`);
+  plot();
+  document.querySelectorAll('[data-lr]').forEach(b=>b.onclick=()=>{st.lr=+b.dataset.lr;drawL3();});
+  $('#reset').onclick=level3;
+  $('#t10').onclick=()=>{
+    const before=st.hist[st.hist.length-1],n=Math.min(10,left);
+    for(let i=0;i<n;i++)stepModel(st.m,TRAIN3,st.lr);
+    st.steps+=n;const a=lossAcc(st.m,TRAIN3);st.hist.push(a.loss);
+    const w=a.acc>=.95&&a.loss<=.2;
+    if(w){st.won=true;S.model={...st.m};S.stars[2]=st.steps<=30?3:st.steps<=70?2:1;say('I get it now! Ears and snouts, not guesswork.','happy');}
+    else if(a.loss>before*1.25){say('Whoa, my steps are too big. I keep jumping past the answer!','worried');}
+    else if(st.lr<1&&a.loss>.5){say('This is slow. Maybe I can take bigger steps?');}
+    else if(a.loss<before){say('My error is going down. Keep going!','happy');}
+    else say('Still working on it...');
+    drawL3();
+  };
+  const nx=$('#next');if(nx)nx.onclick=()=>go(4);
+}
+
+/* Level 4 */
+function level4(){
+  const items=TEST.map(x=>{const p=predict(S.model,x);return {x,guess:p>.5?1:0,conf:Math.max(p,1-p)};}).sort((a,b)=>a.conf-b.conf);
+  S.l4={items,T:70,shipped:false};
+  say('Time for new photos I have never seen. I will give my best guess and say how sure I am.');
+  drawL4();
+}
+function drawL4(){
+  const st=S.l4;
+  const checks=st.items.filter(i=>i.conf*100<st.T).length;
+  const auto=st.items.filter(i=>i.conf*100>=st.T);
+  const wrongAuto=auto.filter(i=>i.guess!==i.x.cls).length;
+  const cards=st.items.map(i=>{
+    const human=i.conf*100<st.T;
+    let cls='pic static'+(human?' human':''),mark=human?'<span class="tag">HUMAN CHECK</span>':'<span class="mark">auto</span>';
+    if(st.shipped&&!human){const ok=i.guess===i.x.cls;cls+=ok?' right':' wrong';mark=`<span class="mark">${ok?'correct ✓':'wrong ✗'}</span>`;}
+    return `<div class="${cls}">${creatureSVG(i.x,true)}<div class="guess">${lab(i.guess)}<span class="mark">${pct(i.conf)}</span></div>${mark}</div>`;
+  }).join('');
+  let result='';
+  if(st.shipped){
+    const pass=wrongAuto<=1&&checks<=10;
+    const stars=pass?1+(wrongAuto===0?1:0)+(checks<=6?1:0):0;st.stars=stars;
+    result=`<div class="note"><b>${pass?'Bit is live!':'Not ready yet.'}</b> ${wrongAuto} wrong answer${wrongAuto===1?'':'s'} went out unchecked, and humans reviewed ${checks} of ${st.items.length} photos. ${pass?'':(wrongAuto>1?'Too many mistakes slipped through. Raise the bar so Bit asks for help more often.':'People checked too many photos. Lower the bar a bit.')}</div>
+    <div class="note"><b>In real AI:</b> models output a confidence along with the guess. Products set a threshold: sure answers go through automatically, unsure ones go to a person. A higher threshold is safer but costs more human time.</div>
+    <div class="row">${pass?'<button class="btn" id="next">See your results</button>':'<button class="btn" id="again">Adjust and retry</button>'}</div>`;
+  } else {
+    result=`<div class="row"><button class="btn" id="ship">Ship Bit</button><span class="mark">${checks} human checks · ${st.items.length-checks} automatic</span></div>`;
+  }
+  view(`<div class="eyebrow">Level 4 · Launch</div><h2>Decide when Bit should ask for help</h2>
+  <p class="lead">These are new photos. Bit shows its guess and its confidence. Anything below your bar goes to a human, who is always right. Let at most 1 mistake through and use no more than 10 human checks.</p>
+  <label for="thr" class="eyebrow">Ask a human when confidence is below <b style="color:var(--ink)">${st.T}%</b></label>
+  <input id="thr" type="range" min="50" max="100" step="1" value="${st.T}" ${st.shipped?'disabled':''}>
+  <div class="cards">${cards}</div>${result}`);
+  const t=$('#thr');if(t)t.oninput=()=>{st.T=+t.value;drawL4();$('#thr').focus();};
+  const sh=$('#ship');if(sh)sh.onclick=()=>{st.shipped=true;drawL4();
+    const w=st.items.filter(i=>i.conf*100>=st.T&&i.guess!==i.x.cls).length;
+    say(w===0?'No mistakes got through!':w===1?'One slip, but that is okay.':'Oops, some of my wrong answers went out.',w<=1?'happy':'worried');};
+  const nx=$('#next');if(nx)nx.onclick=()=>{S.stars[3]=st.stars;go(5);};
+  const ag=$('#again');if(ag)ag.onclick=()=>{st.shipped=false;drawL4();say('Let us pick a new bar.');};
+}
+
+/* Finale */
+function finale(){
+  pips();
+  const tot=S.stars.reduce((a,b)=>a+b,0);
+  say('I can tell cats from dogs now. Thank you, teacher!','happy');
+  view(`<div class="eyebrow">You trained an AI</div><div class="big">${tot} / 12 ★</div>
+  <p class="lead">You just ran the same loop that sits underneath chatbots and image generators. The scale is different. The steps are not.</p>
+  <ul class="sum">
+  <li><b>Data</b><span>Examples teach the model. Bad labels teach bad lessons.</span></li>
+  <li><b>Features</b><span>Models use whatever predicts well in training, so test on new data.</span></li>
+  <li><b>Training</b><span>Guess, measure the error, nudge the numbers, repeat. The learning rate sets the nudge size.</span></li>
+  <li><b>Using it</b><span>Predictions come with confidence, and people handle the unsure cases.</span></li></ul>
+  <div class="row"><button class="btn" id="re">Play again</button></div>`);
+  $('#re').onclick=()=>{S.stars=[0,0,0,0];S.model=null;go(0);};
+}
+
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(S.level===3)plot();});
+go(0);
+</script>
+
+</body></html>
